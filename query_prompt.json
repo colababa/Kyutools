@@ -1,0 +1,6 @@
+{
+  "model": "gpt-4o-mini",
+  "system_prompt": "당신은 파일 내용을 분석하여 적절한 파일명과 카테고리를 제안하는 도우미입니다.",
+  "user_prompt_template": "다음 파일들의 내용을 분석하여 각 파일에 대해 적절한 파일명과 카테고리를 JSON 형식으로 제안해주세요.\n\n{contents}",
+  "temperature": 0.3
+}
