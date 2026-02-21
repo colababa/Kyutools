@@ -1,6 +1,6 @@
 {
   "model": "gpt-4o-mini",
-  "system_prompt": "당신은 파일 내용을 분석하여 적절한 파일명과 카테고리를 제안하는 도우미입니다.",
-  "user_prompt_template": "다음 파일들의 내용을 분석하여 각 파일에 대해 적절한 파일명과 카테고리를 JSON 형식으로 제안해주세요.\n\n{contents}",
+  "system_prompt": "당신은 파일 내용을 분석하여 적절한 파일명, 키워드, 카테고리를 제안하는 도우미입니다. 반드시 JSON 형식으로만 응답하세요.",
+  "user_prompt_template": "다음 파일들의 내용을 분석하여 각 파일에 대해 아래 항목들을 JSON 배열로 제안해주세요.\n\n각 파일에 대해 다음 필드를 포함해주세요:\n- filename: 원본 파일명\n- suggested_name_ko: 한글 파일명 제안\n- suggested_name_en: 영문 파일명 제안\n- keywords: 주요 키워드 (배열)\n- completeness: 텍스트 완성도 (draft=작성중 혹은 작성하다가 만 느낌, memo=짤막한 메모 수준 정리, sane=잘 정돈됨, 혹은 그밖에 적절한 표현)\n- category: 카테고리 제안\n\n반드시 JSON 배열로만 응답하세요. 설명이나 부가 텍스트 없이 JSON만 출력하세요.\n\n분석할 파일들:\n{contents}",
   "temperature": 0.3
 }

@@ -72,17 +72,18 @@ def task1():
 
         if file_size > MAX_SIZE_TO_READ:
             dest = large_dir / new_name
-            shutil.copy2(entry, dest)
+            shutil.move(str(entry), str(dest))
             print(f"  [large] {entry.name} -> {dest}")
         else:
-            dest = read_dir / new_name
-            shutil.copy2(entry, dest)
-            print(f"  [read]  {entry.name} -> {dest}")
-
+            # move 전에 내용을 먼저 읽는다
             try:
                 content = entry.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 content = entry.read_text(encoding="cp949", errors="replace")
+
+            dest = read_dir / new_name
+            shutil.move(str(entry), str(dest))
+            print(f"  [read]  {entry.name} -> {dest}")
 
             query_input.append({
                 "filename": new_name,
@@ -91,24 +92,47 @@ def task1():
 
         file_count += 1
 
-    query_input_path = base_dir / f"query_input_{TODAY}.json"
-    with open(query_input_path, "w", encoding="utf-8") as f:
+    contents_path = base_dir / f"contents_{TODAY}_read.json"
+    with open(contents_path, "w", encoding="utf-8") as f:
         json.dump(query_input, f, ensure_ascii=False, indent=2)
 
     print(f"\nDone: {file_count} files processed.")
     print(f"  Large files -> {large_dir}")
     print(f"  Readable files -> {read_dir}")
-    print(f"  Query input -> {query_input_path}")
+    print(f"  Contents JSON -> {contents_path}")
+
+
+def extract_json_from_response(text):
+    """응답 텍스트에서 JSON 내용을 추출한다.
+
+    직접 JSON 파싱을 시도하고, 실패 시 코드블록 내 JSON을 추출한다.
+    """
+    # 직접 파싱 시도
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+
+    # 코드블록(```json ... ```) 내 JSON 추출 시도
+    match = re.search(r"```(?:json)?\s*\n([\s\S]*?)\n```", text)
+    if match:
+        try:
+            return json.loads(match.group(1))
+        except json.JSONDecodeError:
+            pass
+
+    # 파싱 실패 시 raw_response로 감싸서 반환
+    return {"raw_response": text}
 
 
 def task2():
     """OpenAI API를 통한 파일명/카테고리 제안."""
     base_dir = Path(".")
-    query_input_path = base_dir / f"query_input_{TODAY}.json"
+    contents_path = base_dir / f"contents_{TODAY}_read.json"
     prompt_path = base_dir / "query_prompt.json"
 
-    if not query_input_path.exists():
-        print(f"Error: {query_input_path} not found. Run task1 first.")
+    if not contents_path.exists():
+        print(f"Error: {contents_path} not found. Run task1 first.")
         return
 
     if not prompt_path.exists():
@@ -119,17 +143,17 @@ def task2():
         print("Error: OPENAI_SECRET is not set in .env")
         return
 
-    with open(query_input_path, "r", encoding="utf-8") as f:
-        query_input = json.load(f)
+    with open(contents_path, "r", encoding="utf-8") as f:
+        contents = json.load(f)
 
     with open(prompt_path, "r", encoding="utf-8") as f:
         prompt_config = json.load(f)
 
-    if not query_input:
-        print("No files to process in query input.")
+    if not contents:
+        print("No files to process in contents.")
         return
 
-    contents_text = json.dumps(query_input, ensure_ascii=False, indent=2)
+    contents_text = json.dumps(contents, ensure_ascii=False, indent=2)
     user_prompt = prompt_config["user_prompt_template"].replace("{contents}", contents_text)
 
     print(f"Calling OpenAI API ({prompt_config['model']})...")
@@ -149,11 +173,8 @@ def task2():
     result_text = response.choices[0].message.content
     print(f"Response received ({response.usage.total_tokens} tokens used).")
 
-    # Try to parse as JSON, fall back to raw text
-    try:
-        result_json = json.loads(result_text)
-    except json.JSONDecodeError:
-        result_json = {"raw_response": result_text}
+    # raw_response 안의 JSON 내용을 추출하여 저장
+    result_json = extract_json_from_response(result_text)
 
     output_path = base_dir / f"query_output_{TODAY}.json"
     with open(output_path, "w", encoding="utf-8") as f:
